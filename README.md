@@ -269,6 +269,18 @@ episode2.hdf5
 ...
 ```
 
+After saving one episode, verify that the data is readable and synchronized:
+
+```bash
+python view_episode_sync.py ./data/episode0.hdf5 --all
+```
+
+Run this command from `piper_teleop/data_collect`. The viewer should show the recorded camera streams, left/right joint curves, gripper/end-effector curves, and the current-frame command bars. Use this check before collecting a larger dataset.
+
+Example data check:
+
+![Episode viewer sync check](docs/data_check.png)
+
 ## HDF5 Output
 
 The recorder writes a RoboTwin-style HDF5 file with:

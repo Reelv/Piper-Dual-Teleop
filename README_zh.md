@@ -269,6 +269,18 @@ episode2.hdf5
 ...
 ```
 
+保存一条 episode 后，建议立即检查数据是否可读取、相机和关节曲线是否同步：
+
+```bash
+python view_episode_sync.py ./data/episode0.hdf5 --all
+```
+
+请在 `piper_teleop/data_collect` 目录下运行该命令。查看器会显示已录制的相机画面、左右臂关节曲线、夹爪/末端曲线，以及当前帧的关节指令柱状图。确认这一条数据正常后，再继续采集更多数据。
+
+数据检查界面示例：
+
+![Episode 同步检查界面](docs/data_check.png)
+
 ## HDF5 输出格式
 
 录制器写入一个 RoboTwin 风格的 HDF5 文件，结构如下：
