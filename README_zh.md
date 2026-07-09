@@ -1,5 +1,7 @@
 # Piper 双臂遥操作
 
+[English](README.md) | [中文](README_zh.md)
+
 基于两个 U-Arm Config 1 主臂，实现对两个 AgileX Piper 从臂的双臂遥操作及单轮数据采集。
 
 本仓库集成了 Piper CAN SDK、U-Arm 串口遥操作逻辑、双臂工具以及一个简单的 HDF5 录制器，方便新用户：
@@ -9,6 +11,8 @@
 3. 录制一轮遥操作演示数据，保存为 `episodeN.hdf5`。
 
 ## 硬件
+
+前置条件：使用本仓库前，需要先根据上游硬件项目完成两套 U-Arm Config 1 主臂的搭建。在上游 `LeRobot-Anything-U-Arm` README 中，Agile PiPER 被列为 Config 1 兼容从臂。
 
 已测试的硬件布局：
 
@@ -31,6 +35,33 @@ U-Arm Config 1 是上游项目中与 Agile PiPER 兼容的 U-Arm 机械构型：
 - 舵机 `6`：对应 Piper 夹爪
 
 启动时，每个 U-Arm 的当前姿态将作为其零位姿态。请在开始遥操作前将两个 U-Arm 置于舒适的中立姿态。
+
+### 舵机参考范围
+
+U-Arm 舵机约有 `270 deg` 机械行程。遥操作前，建议先将 U-Arm 摆到中立姿态，并检查每个舵机剩余的正向/负向行程：
+
+```bash
+cd Uarm_teleop
+python servo_range.py
+```
+
+本项目包含一组来自两套已装配 U-Arm Config 1 主臂的参考测量：
+
+![U-Arm Config 1 舵机参考范围](Uarm_teleop/servo_range.png)
+
+参考值：
+
+| 舵机 | 主臂 A 初始角度 | 主臂 A 正向剩余 | 主臂 A 负向剩余 | 主臂 B 初始角度 | 主臂 B 正向剩余 | 主臂 B 负向剩余 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 127.2 deg | 142.8 deg | 127.2 deg | 121.2 deg | 148.8 deg | 121.2 deg |
+| 1 | 62.9 deg | 207.1 deg | 62.9 deg | 56.2 deg | 213.8 deg | 56.2 deg |
+| 2 | 114.6 deg | 155.4 deg | 114.6 deg | 147.7 deg | 122.3 deg | 147.7 deg |
+| 3 | 121.9 deg | 148.1 deg | 121.9 deg | 135.1 deg | 134.9 deg | 135.1 deg |
+| 4 | 126.4 deg | 143.6 deg | 126.4 deg | 132.7 deg | 137.3 deg | 132.7 deg |
+| 5 | 157.1 deg | 112.9 deg | 157.1 deg | 162.5 deg | 107.5 deg | 162.5 deg |
+| 6 | 152.5 deg | 117.5 deg | 152.5 deg | 195.9 deg | 74.1 deg | 195.9 deg |
+
+这些值不是强制标定常量，而是推荐的安全起始姿态参考。不同打印件、舵机安装角度、舵盘齿位和接线方式都可能导致数值不同。如果某个舵机在中立姿态下已经接近一侧行程末端，请先重新安装舵盘或调整中立姿态，再运行真实 Piper 从臂。
 
 ## 重要：替换本地硬件 ID
 
@@ -64,6 +95,9 @@ Piper-Dual-Teleop/
 │   └── read_states_dual.py
 ├── examples/
 │   └── piper_ctrl_moveP_once_dual.py
+├── Uarm_teleop/
+│   ├── servo_range.py                     # 检查 U-Arm 中立姿态剩余行程
+│   └── servo_range.png                    # 参考范围截图
 ├── piper_sdk/                            # 绑定的 Piper SDK
 ├── simulation/                           # 可选的 ManiSkill 检查
 └── requirements.txt

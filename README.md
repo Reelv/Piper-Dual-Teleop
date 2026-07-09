@@ -1,5 +1,7 @@
 # Piper Dual Teleop
 
+[English](README.md) | [中文](README_zh.md)
+
 Dual-arm teleoperation and one-episode data collection for two AgileX Piper arms using two U-Arm Config 1 leader arms.
 
 This repository bundles the Piper CAN SDK, U-Arm serial teleoperation logic, dual-arm tools, and a simple HDF5 recorder so a new user can:
