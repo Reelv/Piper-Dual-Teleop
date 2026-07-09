@@ -12,7 +12,7 @@ if SDK_ROOT not in sys.path:
 
 from piper_sdk import *
 
-CAN_PORTS = ["can_left", "can_right"]
+CAN_PORT_CANDIDATES = [("left", ("can_left", "can1")), ("right", ("can_right", "can0"))]
 
 
 def _is_can_up(can_name: str) -> bool:
@@ -40,5 +40,9 @@ def reset_arm(can_name: str) -> bool:
 
 
 if __name__ == "__main__":
-	for port in CAN_PORTS:
+	for name, candidates in CAN_PORT_CANDIDATES:
+		port = next((can_name for can_name in candidates if _is_can_up(can_name)), None)
+		if port is None:
+			print(f"{name}: no CAN interface up, tried {', '.join(candidates)}")
+			continue
 		reset_arm(port)

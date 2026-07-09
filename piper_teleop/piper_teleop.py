@@ -211,7 +211,7 @@ if __name__ == "__main__":
         ])
 
         servo_reader = ServoReader(port="/dev/ttyUSB0", baudrate=115200)
-        teleop = PiperTeleop(can_name="can_right", dry_run=DRY_RUN)
+        teleop = PiperTeleop(can_name="can0", dry_run=DRY_RUN)
 
         t_reader = threading.Thread(target=servo_reader.read_loop, kwargs={"hz": 100}, daemon=True)
         t_reader.start()

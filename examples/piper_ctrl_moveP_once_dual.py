@@ -20,8 +20,8 @@ MOVE_INTERVAL = 0.01        # control period
 DEFAULT_SPEED = 30
 TRAJ_POINTS = 100
 
-CAN_RIGHT = "can_right"
-CAN_LEFT = "can_left"
+CAN_RIGHT_CANDIDATES = ("can_right", "can0")
+CAN_LEFT_CANDIDATES = ("can_left", "can1")
 
 # Optional spacing between arms on Y axis (mm)
 Y_OFFSET = 0.0
@@ -56,6 +56,13 @@ def _is_can_up(can_name):
         return False
     with open(operstate_path, "r", encoding="utf-8") as handle:
         return handle.read().strip().lower() == "up"
+
+
+def _resolve_can(name, candidates):
+    for can_name in candidates:
+        if _is_can_up(can_name):
+            return can_name
+    raise RuntimeError(f"{name} CAN interface is not up. Tried: {', '.join(candidates)}")
 
 
 def move_to_pose_dual(piper_left, piper_right, pose_left, pose_right, duration=5.0):
@@ -117,13 +124,13 @@ def safe_stop(piper, name):
 def main():
     print("=== Dual arm moveP once ===")
 
-    if not _is_can_up(CAN_LEFT):
-        raise RuntimeError(f"{CAN_LEFT} is not up")
-    if not _is_can_up(CAN_RIGHT):
-        raise RuntimeError(f"{CAN_RIGHT} is not up")
+    can_left = _resolve_can("left", CAN_LEFT_CANDIDATES)
+    can_right = _resolve_can("right", CAN_RIGHT_CANDIDATES)
+    print(f"left CAN: {can_left}")
+    print(f"right CAN: {can_right}")
 
-    left = C_PiperInterface_V2(CAN_LEFT)
-    right = C_PiperInterface_V2(CAN_RIGHT)
+    left = C_PiperInterface_V2(can_left)
+    right = C_PiperInterface_V2(can_right)
     left.ConnectPort()
     right.ConnectPort()
 

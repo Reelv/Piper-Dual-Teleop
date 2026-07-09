@@ -2,7 +2,13 @@
 # -*-coding:utf8-*-
 
 import os
+import sys
 import time
+
+SDK_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+if SDK_ROOT not in sys.path:
+    sys.path.insert(0, SDK_ROOT)
+
 from piper_sdk import *
 
 # ====================== Configuration ======================

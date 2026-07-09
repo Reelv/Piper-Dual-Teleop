@@ -13,8 +13,8 @@ if SDK_ROOT not in sys.path:
 from piper_sdk import *
 
 # ====================== Configuration ======================
-CAN_RIGHT = "can_right"
-CAN_LEFT = "can_left"
+CAN_RIGHT_CANDIDATES = ("can_right", "can0")
+CAN_LEFT_CANDIDATES = ("can_left", "can1")
 
 
 def _is_can_up(can_name):
@@ -23,6 +23,13 @@ def _is_can_up(can_name):
         return False
     with open(operstate_path, "r", encoding="utf-8") as handle:
         return handle.read().strip().lower() == "up"
+
+
+def _resolve_can(name, candidates):
+    for can_name in candidates:
+        if _is_can_up(can_name):
+            return can_name
+    raise RuntimeError(f"{name} CAN interface is not up. Tried: {', '.join(candidates)}")
 
 
 def enable_arm(piper, name):
@@ -36,13 +43,11 @@ def enable_arm(piper, name):
 def main():
     print("=== Dual arm enable ===")
 
-    if not _is_can_up(CAN_LEFT):
-        raise RuntimeError(f"{CAN_LEFT} is not up")
-    if not _is_can_up(CAN_RIGHT):
-        raise RuntimeError(f"{CAN_RIGHT} is not up")
+    can_left = _resolve_can("left", CAN_LEFT_CANDIDATES)
+    can_right = _resolve_can("right", CAN_RIGHT_CANDIDATES)
 
-    left = C_PiperInterface_V2(CAN_LEFT)
-    right = C_PiperInterface_V2(CAN_RIGHT)
+    left = C_PiperInterface_V2(can_left)
+    right = C_PiperInterface_V2(can_right)
     left.ConnectPort()
     right.ConnectPort()
 

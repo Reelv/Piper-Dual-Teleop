@@ -1,11 +1,15 @@
 #!/bin/bash
 declare -A USB_PORTS 
 
-# Replace these bus-info values with the output of:
+# Optional stable USB-port mapping. Leave USB_PORTS empty to use default can0/can1.
+# To pin adapters by physical USB port, fill these with the output of:
 #   sudo ethtool -i can0
 #   sudo ethtool -i can1
-USB_PORTS["YOUR_LEFT_CAN_BUS_INFO"]="can_left:1000000"
-USB_PORTS["YOUR_RIGHT_CAN_BUS_INFO"]="can_right:1000000"
+# USB_PORTS["<right-can-bus-info>"]="can0:1000000"
+# USB_PORTS["<left-can-bus-info>"]="can1:1000000"
+
+DEFAULT_CAN_PORTS=("can0" "can1")
+DEFAULT_BITRATE=1000000
 
 # Whether to ignore CAN quantity check (default false)
 IGNORE_CHECK=false
@@ -16,6 +20,65 @@ for arg in "$@"; do
         IGNORE_CHECK=true
     fi
 done
+
+# Default path: configure Linux's existing CAN interfaces directly.
+if [ "${#USB_PORTS[@]}" -eq 0 ]; then
+    echo "🔧 No USB_PORTS mapping configured. Using default CAN interfaces: ${DEFAULT_CAN_PORTS[*]}"
+
+    sudo modprobe gs_usb
+    if [ $? -ne 0 ]; then
+        echo "[ERROR]: Unable to load gs_usb module."
+        exit 1
+    fi
+
+    DETECTED_CAN_PORTS=()
+    for iface in "${DEFAULT_CAN_PORTS[@]}"; do
+        if ip link show "$iface" &>/dev/null; then
+            DETECTED_CAN_PORTS+=("$iface")
+        fi
+    done
+
+    if [ "${#DETECTED_CAN_PORTS[@]}" -eq 0 ]; then
+        while read -r iface _; do
+            [ -n "$iface" ] && DETECTED_CAN_PORTS+=("$iface")
+        done < <(ip -br link show type can)
+
+        if [ "${#DETECTED_CAN_PORTS[@]}" -gt 0 ]; then
+            echo "[INFO]: can0/can1 were not found. Using detected CAN interfaces: ${DETECTED_CAN_PORTS[*]}"
+        fi
+    fi
+
+    SUCCESS_COUNT=0
+    FAILED_COUNT=0
+    for iface in "${DETECTED_CAN_PORTS[@]}"; do
+        echo "--------------------------- $iface ------------------------------"
+        if ! ip link show "$iface" &>/dev/null; then
+            echo "[ERROR]: Interface '$iface' was not found."
+            FAILED_COUNT=$((FAILED_COUNT+1))
+            continue
+        fi
+
+        sudo ip link set "$iface" down
+        sudo ip link set "$iface" type can bitrate "$DEFAULT_BITRATE"
+        sudo ip link set "$iface" up
+        echo "[INFO]: Interface '$iface' has been set to bitrate $DEFAULT_BITRATE and activated."
+        SUCCESS_COUNT=$((SUCCESS_COUNT+1))
+    done
+
+    if [ "${#DETECTED_CAN_PORTS[@]}" -eq 0 ]; then
+        echo "[ERROR]: No CAN interfaces were found. Check USB-CAN adapters and run: ip -br link show type can"
+        exit 1
+    fi
+
+    if [ "$SUCCESS_COUNT" -gt 0 ]; then
+        echo "[RESULT]: ✅ $SUCCESS_COUNT CAN interfaces processed successfully."
+    fi
+    if [ "$FAILED_COUNT" -gt 0 ]; then
+        echo "[RESULT]: 🚫 $FAILED_COUNT CAN interfaces failed to activate or were not found."
+        exit 1
+    fi
+    exit 0
+fi
 
 # Step 1: 打印 USB_PORTS 映射，同时检测是否存在重复目标名
 echo "🔧 Checking USB_PORTS configuration:"

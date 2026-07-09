@@ -12,7 +12,7 @@ if SDK_ROOT not in sys.path:
 
 from piper_sdk import *
 
-CAN_PORTS = ["can_left", "can_right"]
+CAN_PORT_CANDIDATES = [("left", ("can_left", "can1")), ("right", ("can_right", "can0"))]
 
 
 def _is_can_up(can_name: str) -> bool:
@@ -25,14 +25,15 @@ def _is_can_up(can_name: str) -> bool:
 
 def _connect_pipers():
     pipers = {}
-    for port in CAN_PORTS:
-        if not _is_can_up(port):
-            print(f"{port}: interface down, skip")
+    for name, candidates in CAN_PORT_CANDIDATES:
+        port = next((can_name for can_name in candidates if _is_can_up(can_name)), None)
+        if port is None:
+            print(f"{name}: no CAN interface up, tried {', '.join(candidates)}")
             continue
         piper = C_PiperInterface_V2(port)
         piper.ConnectPort()
-        pipers[port] = piper
-        print(f"{port}: connected")
+        pipers[name] = piper
+        print(f"{name}: connected on {port}")
     return pipers
 
 

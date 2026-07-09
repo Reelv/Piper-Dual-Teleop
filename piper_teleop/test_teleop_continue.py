@@ -107,7 +107,7 @@ class PiperArm:
     DOF = 6
     RAD_TO_INT = 57295.7795  # SDK demo 约定因子
 
-    def __init__(self, can_name: str = "can_right", dry_run: bool = False):
+    def __init__(self, can_name: str = "can0", dry_run: bool = False):
         self.dry_run = dry_run
         self.piper = None
         if not dry_run:
@@ -234,7 +234,7 @@ def main():
 
     # ── 硬件初始化 ────────────────────────────────────────────────────
     servo = ServoReader(port="/dev/ttyUSB0", baudrate=115200)
-    arm   = PiperArm(can_name="can_right", dry_run=DRY_RUN)
+    arm   = PiperArm(can_name="can0", dry_run=DRY_RUN)
 
     t_read = threading.Thread(target=servo.read_loop, kwargs={"hz": 100}, daemon=True)
     t_read.start()

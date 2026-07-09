@@ -70,9 +70,9 @@ python servo_range.py
 | 内容 | 位置 |
 | --- | --- |
 | U-Arm 串口号，如 `/dev/ttyUSB0` 和 `/dev/ttyUSB1` | `piper_teleop/piper_teleop_dual.py` 和 `piper_teleop/data_collect/teleop_with_recording.py` 中的 `ARM_CONFIGS` |
-| Piper CAN 名称，如 `can_left` 和 `can_right` | 遥操作/录制脚本中的 `ARM_CONFIGS` 以及 `tools/*.py` 中的 `CAN_LEFT` / `CAN_RIGHT` |
+| Piper CAN 名称，默认 `can_right` 和 `can_left` | 遥操作/录制脚本中的 `ARM_CONFIGS` 以及 `tools/*.py` 中的 `CAN_LEFT` / `CAN_RIGHT` |
 | CAN 适配器的 USB bus-info 值 | `piper_sdk/piper_sdk/can_muti_activate.sh` 中的 `USB_PORTS` |
-| RealSense 相机序列号（如使用） | `piper_teleop/data_collect/teleop_with_recording.py` 中的 `CAMERA_CONFIGS` |
+| RealSense 相机序列号（如使用） | 运行 `python tools/test_3acm.py` 获取，再填入 `piper_teleop/data_collect/teleop_with_recording.py` 中的 `CAMERA_CONFIGS` |
 
 如果 fork 本项目，请勿公开私人相机序列号、本地 USB bus-info 值或机器相关的路径。
 
@@ -92,7 +92,8 @@ Piper-Dual-Teleop/
 │   ├── enable_dual.py
 │   ├── disable_dual.py
 │   ├── reset_dual.py
-│   └── read_states_dual.py
+│   ├── read_states_dual.py
+│   └── test_3acm.py                     # 检测并预览最多 3 个 RealSense 相机
 ├── examples/
 │   └── piper_ctrl_moveP_once_dual.py
 ├── Uarm_teleop/
@@ -103,7 +104,7 @@ Piper-Dual-Teleop/
 └── requirements.txt
 ```
 
-Python 脚本会自动将仓库本地的 `piper_sdk/` 目录添加到 `sys.path`，因此 `import piper_sdk` 会解析到绑定的 SDK。
+Python 脚本会自动将仓库本地的 `piper_sdk/` 目录添加到 `sys.path`，因此即使你在 `piper_sdk/piper_sdk/demo/V2` 这种深层目录直接运行脚本，`import piper_sdk` 也会解析到仓库内绑定的 SDK。
 
 ## 安装
 
@@ -123,6 +124,18 @@ pip install -r requirements.txt
 
 仅遥操作所需的核心包为 `numpy`、`pyserial` 和 `python-can`。数据录制还需要 `h5py`、`opencv-python`，以及可选的 `pyrealsense2`。仿真脚本需要额外依赖，请单独安装：`pip install -r requirements_sim.txt`。
 
+### 内置 Piper SDK
+
+本仓库有意使用自带的 `piper_sdk/` 快照，因为本项目里的双臂工具和额外 demo 脚本都是围绕这份 SDK 调整的。不需要额外安装官方 SDK。
+
+位于深层目录的脚本，例如 `piper_sdk/piper_sdk/demo/V2` 下的 demo，会在导入前自动把仓库内 SDK 根目录加入 `sys.path`：
+
+```python
+from piper_sdk import *
+```
+
+因此新增的 demo 程序可以直接在自己的目录下运行，也能成功 import `piper_sdk`。
+
 ## 配置 CAN
 
 插入两个 CAN 适配器，然后检查检测到的 CAN 接口：
@@ -131,21 +144,7 @@ pip install -r requirements.txt
 ip -br link show type can
 ```
 
-查找每个适配器的 USB bus-info：
-
-```bash
-sudo ethtool -i can0
-sudo ethtool -i can1
-```
-
-编辑 `piper_sdk/piper_sdk/can_muti_activate.sh`，将示例中的 `USB_PORTS` 条目替换为自己机器的值：
-
-```bash
-USB_PORTS["你的左侧CAN_BUS_INFO"]="can_left:1000000"
-USB_PORTS["你的右侧CAN_BUS_INFO"]="can_right:1000000"
-```
-
-然后激活并重命名 CAN 接口：
+默认遥操作和录制脚本使用稳定接口名 `can_right` 和 `can_left`。CAN 激活辅助脚本会优先尝试 Linux 默认接口名 `can0` 和 `can1`；如果不存在，会自动使用系统当前检测到的 CAN 接口，例如 `can_left` 和 `can_right`：
 
 ```bash
 cd piper_sdk/piper_sdk
@@ -153,13 +152,15 @@ bash can_muti_activate.sh
 cd ../..
 ```
 
+如果你需要按物理 USB 口固定左右臂，可以用 `sudo ethtool -i can_right` 和 `sudo ethtool -i can_left` 查看 bus-info，然后填写 `piper_sdk/piper_sdk/can_muti_activate.sh` 中的 `USB_PORTS`。保持 `USB_PORTS` 为空时，脚本会使用已有 CAN 接口。
+
 预期结果：
 
 ```bash
 ip -br link show type can
 ```
 
-应能看到 `can_left` 和 `can_right` 处于 `UP` 状态。
+应能看到两个 CAN 接口处于 `UP` 状态，通常是 `can_right/can_left`。如果你的机器使用 `can0/can1`，需要对应修改 `ARM_CONFIGS`。
 
 ## 配置 U-Arm 串口
 
@@ -189,6 +190,29 @@ sudo chmod a+rw /dev/ttyUSB0 /dev/ttyUSB1
 ```bash
 sudo usermod -aG dialout $USER
 ```
+
+## 遥操作前检查 Piper
+
+在移动 U-Arm 前，先确认两台 Piper 从臂可以通过 SDK 正常使能、失能和执行基础动作。可以使用仓库根目录下的工具：
+
+```bash
+python tools/enable_dual.py
+python tools/disable_dual.py
+python examples/piper_ctrl_moveP_once_dual.py
+```
+
+这些仓库级工具会自动尝试两种 CAN 命名：`can_left/can_right` 和 `can1/can0`。
+
+也可以直接运行绑定 SDK 中的 demo：
+
+```bash
+cd piper_sdk/piper_sdk/demo/V2
+python piper_ctrl_enable_dual.py
+python piper_ctrl_disable_dual.py
+python piper_ctrl_moveP_once_dual.py
+```
+
+这些检查通过后，再启动 U-Arm 遥操作。
 
 ## 运行双臂遥操作
 
@@ -237,7 +261,13 @@ AUTO_DETECT_REALSENSE = False
 CAMERA_CONFIGS = []
 ```
 
-如果使用相机，请将 `CAMERA_CONFIGS` 中的占位相机序列号替换为自己的设备序列号。
+如果使用相机，请先检测并预览相机序列号：
+
+```bash
+python tools/test_3acm.py
+```
+
+窗口会显示最多三路 RealSense 彩色画面，并在终端打印每个相机序列号。然后将这些序列号填入 `CAMERA_CONFIGS`。
 
 运行录制：
 
@@ -260,6 +290,8 @@ python teleop_with_recording.py
 ```text
 piper_teleop/data_collect/data/episode0.hdf5
 ```
+
+仓库会保留 `piper_teleop/data_collect/data/` 作为默认输出目录，并在 `data/instructions/episode0.json` 中保留一条任务指令示例。真实 `.hdf5` episode 默认会被 git 忽略，因为它们通常较大且属于具体数据集。
 
 后续录制的数据序号会递增：
 
@@ -341,7 +373,7 @@ python examples/piper_ctrl_moveP_once_dual.py
 
 ## 故障排除
 
-### `can_left is not up` 或 `can_right is not up`
+### `can_right is not up` 或 `can_left is not up`
 
 检查：
 
@@ -349,7 +381,7 @@ python examples/piper_ctrl_moveP_once_dual.py
 ip -br link show type can
 ```
 
-如果缺少预期的名称，编辑 `can_muti_activate.sh` 中的 `USB_PORTS` 并重新运行：
+如果缺少预期名称，先检查 CAN 适配器并重新运行上面的手动 `ip link` 命令。如果使用 `can_muti_activate.sh`，请先编辑 `USB_PORTS` 再重新运行：
 
 ```bash
 cd piper_sdk/piper_sdk

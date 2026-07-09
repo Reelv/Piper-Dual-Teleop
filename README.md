@@ -70,9 +70,9 @@ Before running on your machine, check and update these machine-specific values:
 | What | Where |
 | --- | --- |
 | U-Arm serial ports, for example `/dev/ttyUSB0` and `/dev/ttyUSB1` | `ARM_CONFIGS` in `piper_teleop/piper_teleop_dual.py` and `piper_teleop/data_collect/teleop_with_recording.py` |
-| Piper CAN names, for example `can_left` and `can_right` | `ARM_CONFIGS` in teleop/recording scripts and `CAN_LEFT` / `CAN_RIGHT` in `tools/*.py` |
+| Piper CAN names, default `can_right` and `can_left` | `ARM_CONFIGS` in teleop/recording scripts and `CAN_LEFT` / `CAN_RIGHT` in `tools/*.py` |
 | CAN adapter USB bus-info values | `USB_PORTS` in `piper_sdk/piper_sdk/can_muti_activate.sh` |
-| RealSense serial numbers, if using cameras | `CAMERA_CONFIGS` in `piper_teleop/data_collect/teleop_with_recording.py` |
+| RealSense serial numbers, if using cameras | Run `python tools/test_3acm.py`, then fill `CAMERA_CONFIGS` in `piper_teleop/data_collect/teleop_with_recording.py` |
 
 Do not publish private camera serial numbers, local USB bus-info values, or machine-specific paths if you fork this project.
 
@@ -92,7 +92,8 @@ Piper-Dual-Teleop/
 │   ├── enable_dual.py
 │   ├── disable_dual.py
 │   ├── reset_dual.py
-│   └── read_states_dual.py
+│   ├── read_states_dual.py
+│   └── test_3acm.py                     # detect and preview up to 3 RealSense cameras
 ├── examples/
 │   └── piper_ctrl_moveP_once_dual.py
 ├── Uarm_teleop/
@@ -103,7 +104,7 @@ Piper-Dual-Teleop/
 └── requirements.txt
 ```
 
-The Python scripts add the repository-local `piper_sdk/` directory to `sys.path`, so `import piper_sdk` resolves to the bundled SDK.
+The Python scripts add the repository-local `piper_sdk/` directory to `sys.path`, so `import piper_sdk` resolves to the bundled SDK even if you run scripts from nested folders such as `piper_sdk/piper_sdk/demo/V2`.
 
 ## Install
 
@@ -123,6 +124,18 @@ pip install -r requirements.txt
 
 For teleoperation only, the essential packages are `numpy`, `pyserial`, and `python-can`. Data recording also uses `h5py`, `opencv-python`, and optionally `pyrealsense2`. Simulation scripts need additional packages — install them separately with `pip install -r requirements_sim.txt`.
 
+### Bundled Piper SDK
+
+This repository intentionally uses the bundled `piper_sdk/` snapshot because the dual-arm tools and extra demo scripts in this project are adapted around it. You do not need to install the official SDK separately.
+
+Scripts that live under nested folders, such as `piper_sdk/piper_sdk/demo/V2`, insert the repository-local SDK root into `sys.path` before importing:
+
+```python
+from piper_sdk import *
+```
+
+This is why the added demo programs can be run directly from their own folders and still import `piper_sdk` successfully.
+
 ## Configure CAN
 
 Plug in both CAN adapters, then inspect the detected CAN interfaces:
@@ -131,21 +144,7 @@ Plug in both CAN adapters, then inspect the detected CAN interfaces:
 ip -br link show type can
 ```
 
-Find each adapter's USB bus-info:
-
-```bash
-sudo ethtool -i can0
-sudo ethtool -i can1
-```
-
-Edit `piper_sdk/piper_sdk/can_muti_activate.sh` and replace the example `USB_PORTS` entries with your machine's values:
-
-```bash
-USB_PORTS["YOUR_LEFT_CAN_BUS_INFO"]="can_left:1000000"
-USB_PORTS["YOUR_RIGHT_CAN_BUS_INFO"]="can_right:1000000"
-```
-
-Then activate and rename the CAN interfaces:
+The default teleoperation and recording scripts use stable interface names, `can_right` and `can_left`. The CAN activation helper first tries Linux's default interface names, `can0` and `can1`; if they are not present, it falls back to the CAN interfaces already detected by the system, such as `can_left` and `can_right`:
 
 ```bash
 cd piper_sdk/piper_sdk
@@ -153,13 +152,15 @@ bash can_muti_activate.sh
 cd ../..
 ```
 
+If you need stable left/right assignment by physical USB port, inspect bus-info with `sudo ethtool -i can_right` and `sudo ethtool -i can_left`, then fill `USB_PORTS` in `piper_sdk/piper_sdk/can_muti_activate.sh`. Leave `USB_PORTS` empty to let the helper use existing CAN interfaces.
+
 Expected result:
 
 ```bash
 ip -br link show type can
 ```
 
-You should see `can_left` and `can_right` in the `UP` state.
+You should see two CAN interfaces in the `UP` state, typically `can_right/can_left`. If your machine uses `can0/can1`, update `ARM_CONFIGS` accordingly.
 
 ## Configure U-Arm Serial Ports
 
@@ -189,6 +190,29 @@ or add your user to the `dialout` group and log in again:
 ```bash
 sudo usermod -aG dialout $USER
 ```
+
+## Check Piper Before Teleoperation
+
+Before moving the U-Arms, verify that the two Piper arms can be enabled, disabled, and moved by the SDK. You can use the repository-level tools:
+
+```bash
+python tools/enable_dual.py
+python tools/disable_dual.py
+python examples/piper_ctrl_moveP_once_dual.py
+```
+
+These repository-level tools automatically try both naming schemes: `can_left/can_right` and `can1/can0`.
+
+Or run the bundled SDK demo scripts directly:
+
+```bash
+cd piper_sdk/piper_sdk/demo/V2
+python piper_ctrl_enable_dual.py
+python piper_ctrl_disable_dual.py
+python piper_ctrl_moveP_once_dual.py
+```
+
+Only start U-Arm teleoperation after these checks pass.
 
 ## Run Dual-Arm Teleoperation
 
@@ -237,7 +261,13 @@ AUTO_DETECT_REALSENSE = False
 CAMERA_CONFIGS = []
 ```
 
-If you are using cameras, replace the placeholder camera serial numbers in `CAMERA_CONFIGS` with your own device serials.
+If you are using cameras, detect and preview the camera serial numbers first:
+
+```bash
+python tools/test_3acm.py
+```
+
+The window shows up to three RealSense color streams and prints each detected serial number. Fill those serial numbers into `CAMERA_CONFIGS`.
 
 Run recording:
 
@@ -260,6 +290,8 @@ The file is saved under:
 ```text
 piper_teleop/data_collect/data/episode0.hdf5
 ```
+
+The repository keeps `piper_teleop/data_collect/data/` as the default output directory and includes one example instruction file under `data/instructions/episode0.json`. Real `.hdf5` episodes are ignored by git by default because they are large and usually dataset-specific.
 
 Subsequent saved episodes increment the index:
 
@@ -341,7 +373,7 @@ Only run motion tests after confirming the workspace is clear and the CAN names 
 
 ## Troubleshooting
 
-### `can_left is not up` or `can_right is not up`
+### `can_right is not up` or `can_left is not up`
 
 Check:
 
@@ -349,7 +381,7 @@ Check:
 ip -br link show type can
 ```
 
-If the expected names are missing, edit `USB_PORTS` in `can_muti_activate.sh` and rerun:
+If the expected names are missing, check the CAN adapters and rerun the manual `ip link` commands above. If you use `can_muti_activate.sh`, edit `USB_PORTS` first and rerun:
 
 ```bash
 cd piper_sdk/piper_sdk

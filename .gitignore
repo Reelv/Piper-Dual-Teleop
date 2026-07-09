@@ -8,9 +8,14 @@ env/
 .env
 
 # Robot/data collection outputs
-data/
-data_*/
-*_data/
+/data/
+/data_*/
+/*_data/
+piper_teleop/data_collect/data/*
+!piper_teleop/data_collect/data/.gitkeep
+!piper_teleop/data_collect/data/instructions/
+piper_teleop/data_collect/data/instructions/*
+!piper_teleop/data_collect/data/instructions/episode0.json
 video/
 videos/
 replay/
