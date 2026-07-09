@@ -1,0 +1,15 @@
+--index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+# Core teleoperation (required)
+numpy==2.2.6
+pyserial==3.5
+python-can==4.6.1
+
+# Data collection (required for recording)
+h5py==3.16.0
+opencv-python==4.11.0.86
+pyrealsense2==2.57.7.10387
+
+# Optional: filters / plotting utilities
+scipy==1.15.3
+matplotlib==3.10.9

@@ -1,0 +1,10 @@
+--index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+# Simulation (optional, only needed for simulation/teleop_sim.py)
+# Install after requirements.txt:
+#   pip install -r requirements_sim.txt
+
+gymnasium==0.29.1
+torch
+sapien
+mani-skill

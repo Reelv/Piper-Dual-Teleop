@@ -1,0 +1,11 @@
+This repository contains two parts:
+
+1. The active Piper SDK is the trimmed SDK snapshot under piper_sdk/,
+   copied from AgileX piper_sdk and kept under the MIT license in
+   licenses/PIPER_SDK_MIT_LICENSE.
+2. Piper teleoperation, dual-arm control, reset, test, and data collection
+   scripts adapted from the local LeRobot-Anything-U-Arm workflow.
+
+The original LeRobot-Anything-U-Arm project advertises Apache-2.0 licensing in
+its README. Keep upstream notices and confirm third-party asset licenses before
+publishing any additional simulation meshes, datasets, videos, or robot assets.

@@ -1,0 +1,356 @@
+# Piper 双臂遥操作
+
+基于两个 U-Arm Config 1 主臂，实现对两个 AgileX Piper 从臂的双臂遥操作及单轮数据采集。
+
+本仓库集成了 Piper CAN SDK、U-Arm 串口遥操作逻辑、双臂工具以及一个简单的 HDF5 录制器，方便新用户：
+
+1. 启动两个 Piper CAN 接口。
+2. 运行实时双臂遥操作。
+3. 录制一轮遥操作演示数据，保存为 `episodeN.hdf5`。
+
+## 硬件
+
+已测试的硬件布局：
+
+| 角色 | 硬件 | 脚本中的默认名称 |
+| --- | --- | --- |
+| 右侧主臂 | U-Arm Config 1，7 路舵机 | `/dev/ttyUSB0` |
+| 左侧主臂 | U-Arm Config 1，7 路舵机 | `/dev/ttyUSB1` |
+| 右侧从臂 | AgileX Piper | `can_right` |
+| 左侧从臂 | AgileX Piper | `can_left` |
+
+U-Arm Config 1 是上游项目中与 Agile PiPER 兼容的 U-Arm 机械构型：
+
+- [LeRobot-Anything-U-Arm](https://github.com/MINT-SJTU/LeRobot-Anything-U-Arm)
+- [众灵舵机 Config1 STL](https://github.com/MINT-SJTU/LeRobot-Anything-U-Arm/tree/main/mechanical/Zhonglin_servo/Config1_STL)
+- [飞特舵机 Config1 STL](https://github.com/MINT-SJTU/LeRobot-Anything-U-Arm/tree/main/mechanical/Feetech_servo/Config1_STL)
+
+当前遥操作映射读取 7 路 U-Arm 舵机通道：
+
+- 舵机 `0` 至 `5`：对应 Piper 关节 `1` 至 `6`
+- 舵机 `6`：对应 Piper 夹爪
+
+启动时，每个 U-Arm 的当前姿态将作为其零位姿态。请在开始遥操作前将两个 U-Arm 置于舒适的中立姿态。
+
+## 重要：替换本地硬件 ID
+
+在自己的机器上运行前，请检查并更新以下机器相关的值：
+
+| 内容 | 位置 |
+| --- | --- |
+| U-Arm 串口号，如 `/dev/ttyUSB0` 和 `/dev/ttyUSB1` | `piper_teleop/piper_teleop_dual.py` 和 `piper_teleop/data_collect/teleop_with_recording.py` 中的 `ARM_CONFIGS` |
+| Piper CAN 名称，如 `can_left` 和 `can_right` | 遥操作/录制脚本中的 `ARM_CONFIGS` 以及 `tools/*.py` 中的 `CAN_LEFT` / `CAN_RIGHT` |
+| CAN 适配器的 USB bus-info 值 | `piper_sdk/piper_sdk/can_muti_activate.sh` 中的 `USB_PORTS` |
+| RealSense 相机序列号（如使用） | `piper_teleop/data_collect/teleop_with_recording.py` 中的 `CAMERA_CONFIGS` |
+
+如果 fork 本项目，请勿公开私人相机序列号、本地 USB bus-info 值或机器相关的路径。
+
+## 仓库结构
+
+```text
+Piper-Dual-Teleop/
+├── piper_teleop/
+│   ├── piper_teleop_dual.py              # 双臂遥操作
+│   ├── piper_teleop_dual_safe.py         # 更保守的遥操作变体
+│   ├── piper_teleop.py                   # 单臂遥操作
+│   └── data_collect/
+│       ├── teleop_with_recording.py      # 遥操作 + HDF5 录制
+│       ├── teleop_with_instructions.py   # 带任务指令的录制
+│       └── real_data_recorder.py         # HDF5 写入器
+├── tools/
+│   ├── enable_dual.py
+│   ├── disable_dual.py
+│   ├── reset_dual.py
+│   └── read_states_dual.py
+├── examples/
+│   └── piper_ctrl_moveP_once_dual.py
+├── piper_sdk/                            # 绑定的 Piper SDK
+├── simulation/                           # 可选的 ManiSkill 检查
+└── requirements.txt
+```
+
+Python 脚本会自动将仓库本地的 `piper_sdk/` 目录添加到 `sys.path`，因此 `import piper_sdk` 会解析到绑定的 SDK。
+
+## 安装
+
+创建或激活 Python 环境：
+
+```bash
+conda create -n piper_teleop python=3.10 -y
+conda activate piper_teleop
+```
+
+安装依赖：
+
+```bash
+cd Piper-Dual-Teleop
+pip install -r requirements.txt
+```
+
+仅遥操作所需的核心包为 `numpy`、`pyserial` 和 `python-can`。数据录制还需要 `h5py`、`opencv-python`，以及可选的 `pyrealsense2`。仿真脚本需要额外依赖，请单独安装：`pip install -r requirements_sim.txt`。
+
+## 配置 CAN
+
+插入两个 CAN 适配器，然后检查检测到的 CAN 接口：
+
+```bash
+ip -br link show type can
+```
+
+查找每个适配器的 USB bus-info：
+
+```bash
+sudo ethtool -i can0
+sudo ethtool -i can1
+```
+
+编辑 `piper_sdk/piper_sdk/can_muti_activate.sh`，将示例中的 `USB_PORTS` 条目替换为自己机器的值：
+
+```bash
+USB_PORTS["你的左侧CAN_BUS_INFO"]="can_left:1000000"
+USB_PORTS["你的右侧CAN_BUS_INFO"]="can_right:1000000"
+```
+
+然后激活并重命名 CAN 接口：
+
+```bash
+cd piper_sdk/piper_sdk
+bash can_muti_activate.sh
+cd ../..
+```
+
+预期结果：
+
+```bash
+ip -br link show type can
+```
+
+应能看到 `can_left` 和 `can_right` 处于 `UP` 状态。
+
+## 配置 U-Arm 串口
+
+插入两个 U-Arm 并检查串口设备：
+
+```bash
+ls -l /dev/ttyUSB*
+```
+
+更新 `piper_teleop/piper_teleop_dual.py` 中的 `ARM_CONFIGS`：
+
+```python
+ARM_CONFIGS = [
+    {"name": "right", "serial_port": "/dev/ttyUSB0", "can_name": "can_right"},
+    {"name": "left",  "serial_port": "/dev/ttyUSB1", "can_name": "can_left"},
+]
+```
+
+如果遇到串口权限问题，可以临时运行：
+
+```bash
+sudo chmod a+rw /dev/ttyUSB0 /dev/ttyUSB1
+```
+
+或将当前用户加入 `dialout` 组并重新登录：
+
+```bash
+sudo usermod -aG dialout $USER
+```
+
+## 运行双臂遥操作
+
+在仓库根目录下执行：
+
+```bash
+conda activate piper_teleop
+cd Piper-Dual-Teleop
+python piper_teleop/piper_teleop_dual.py
+```
+
+预期启动输出：
+
+```text
+=== 双臂遥操作（多进程版）===
+    DRY_RUN = False
+    right: /dev/ttyUSB0 -> can_right
+    left : /dev/ttyUSB1 -> can_left
+
+[right] 进程启动 | serial=/dev/ttyUSB0 can=can_right
+[left] 进程启动 | serial=/dev/ttyUSB1 can=can_left
+[left] 遥操作循环开始。
+[right] 遥操作循环开始。
+```
+
+缓慢移动两个 U-Arm，验证两个 Piper 从臂是否跟随。按 `Ctrl+C` 停止。
+
+首次调试时，建议在 `piper_teleop/piper_teleop_dual.py` 中设置：
+
+```python
+DRY_RUN = True
+```
+
+`DRY_RUN=True` 会打印映射后的关节/夹爪指令，但不会向 Piper 从臂发送 CAN 控制指令。
+
+## 录制一轮演示数据
+
+遥操作正常运行后，可使用录制脚本。
+
+首先，更新 `piper_teleop/data_collect/teleop_with_recording.py` 中的 `ARM_CONFIGS` 以匹配你的串口号和 CAN 名称。
+
+如果首次测试不使用 RealSense 相机，请设置：
+
+```python
+AUTO_DETECT_REALSENSE = False
+CAMERA_CONFIGS = []
+```
+
+如果使用相机，请将 `CAMERA_CONFIGS` 中的占位相机序列号替换为自己的设备序列号。
+
+运行录制：
+
+```bash
+cd piper_teleop/data_collect
+python teleop_with_recording.py
+```
+
+键盘操作流程：
+
+1. 将两个 U-Arm 置于中立起始姿态。
+2. 按 `Enter` 或 `Space` 开始录制。
+3. 遥操作两个 Piper 从臂完成一次任务。
+4. 按 `Enter` 或 `Space` 停止。
+5. 输入 `y` 保存该轮数据。
+6. 按提示退出，或按 `Ctrl+C` 停止。
+
+文件保存路径：
+
+```text
+piper_teleop/data_collect/data/episode0.hdf5
+```
+
+后续录制的数据序号会递增：
+
+```text
+episode1.hdf5
+episode2.hdf5
+...
+```
+
+## HDF5 输出格式
+
+录制器写入一个 RoboTwin 风格的 HDF5 文件，结构如下：
+
+```text
+episodeN.hdf5
+├── observation/
+│   └── qpos              # [T, 14]，左右关节 + 夹爪
+├── joint_action/
+│   └── vector            # [T, 14]
+├── endpose/
+│   ├── left_endpose
+│   └── right_endpose
+├── extra/
+│   ├── left_master_angles
+│   ├── right_master_angles
+│   ├── left_joint_state
+│   ├── right_joint_state
+│   └── timestamp
+└── pointcloud            # 占位
+```
+
+如果配置了相机，还会存储 `head_camera`、`left_camera` 和 `right_camera` 等图像组。
+
+## 常用工具命令
+
+读取双臂状态：
+
+```bash
+python tools/read_states_dual.py
+```
+
+使能双臂：
+
+```bash
+python tools/enable_dual.py
+```
+
+禁用双臂：
+
+```bash
+python tools/disable_dual.py
+```
+
+复位双臂：
+
+```bash
+python tools/reset_dual.py
+```
+
+运行简单的双臂笛卡尔冒烟测试：
+
+```bash
+python examples/piper_ctrl_moveP_once_dual.py
+```
+
+仅在确认工作空间畅通且 CAN 名称与左右臂对应无误后，再运行运动测试。
+
+## 故障排除
+
+### `can_left is not up` 或 `can_right is not up`
+
+检查：
+
+```bash
+ip -br link show type can
+```
+
+如果缺少预期的名称，编辑 `can_muti_activate.sh` 中的 `USB_PORTS` 并重新运行：
+
+```bash
+cd piper_sdk/piper_sdk
+bash can_muti_activate.sh
+```
+
+### 找不到串口
+
+检查：
+
+```bash
+ls -l /dev/ttyUSB*
+```
+
+然后更新 `ARM_CONFIGS`。
+
+### Piper 运动方向错误
+
+立即停止。先使用 `DRY_RUN=True`，然后在遥操作脚本中调整关节符号/映射。逐个关节低速验证。
+
+### RealSense 无法打开
+
+首次数据采集测试时，建议不使用相机：
+
+```python
+CAMERA_CONFIGS = []
+```
+
+待确认相机序列号后再逐个添加。
+
+## 开源发布注意事项
+
+在发布 fork 或数据集之前，请移除或替换以下内容：
+
+- 本地绝对路径
+- 相机序列号
+- CAN 适配器的 USB bus-info 值
+- 私有数据采集输出
+- HDF5 数据轮次、视频和回放文件夹（除非有意发布）
+
+`.gitignore` 已排除常见的生成数据文件，但发布前仍应检查 `git status`。
+
+## 许可证与归属
+
+本仓库包含：
+
+- AgileX Piper SDK 组件，遵循 `licenses/PIPER_SDK_MIT_LICENSE` 中的 Piper SDK 许可协议。
+- 由 [MINT-SJTU/LeRobot-Anything-U-Arm](https://github.com/MINT-SJTU/LeRobot-Anything-U-Arm) 改编的 U-Arm 遥操作思路和工作流程。
+
+请保留上游项目的归属声明，并在重新分发数据集、机器人网格或生成的媒体文件之前核实资产/数据许可协议。
