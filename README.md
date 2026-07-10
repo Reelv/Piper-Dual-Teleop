@@ -14,7 +14,7 @@ This repository bundles the Piper CAN SDK, U-Arm serial teleoperation logic, dua
 
 | Head camera | Left camera | Right camera |
 | --- | --- | --- |
-| ![Head camera preview](piper_teleop/data_collect/video/head_camera_preview.gif) | ![Left camera preview](piper_teleop/data_collect/video/left_camera_preview.gif) | ![Right camera preview](piper_teleop/data_collect/video/right_camera_preview.gif) |
+| <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/head_camera_preview.gif" alt="Head camera preview" width="240"> | <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/left_camera_preview.gif" alt="Left camera preview" width="240"> | <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/right_camera_preview.gif" alt="Right camera preview" width="240"> |
 
 ## Hardware
 

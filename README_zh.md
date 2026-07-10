@@ -14,7 +14,7 @@
 
 | 头部相机 | 左侧相机 | 右侧相机 |
 | --- | --- | --- |
-| ![头部相机预览](piper_teleop/data_collect/video/head_camera_preview.gif) | ![左侧相机预览](piper_teleop/data_collect/video/left_camera_preview.gif) | ![右侧相机预览](piper_teleop/data_collect/video/right_camera_preview.gif) |
+| <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/head_camera_preview.gif" alt="头部相机预览" width="240"> | <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/left_camera_preview.gif" alt="左侧相机预览" width="240"> | <img src="https://raw.githubusercontent.com/Reelv/Piper-Dual-Teleop/main/piper_teleop/data_collect/video/right_camera_preview.gif" alt="右侧相机预览" width="240"> |
 
 ## 硬件
 
