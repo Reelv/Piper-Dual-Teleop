@@ -17,6 +17,9 @@ piper_teleop/data_collect/data/*
 piper_teleop/data_collect/data/instructions/*
 !piper_teleop/data_collect/data/instructions/episode0.json
 video/
+!piper_teleop/data_collect/video/
+piper_teleop/data_collect/video/*.gif
+!piper_teleop/data_collect/video/*_preview.gif
 videos/
 replay/
 *.hdf5

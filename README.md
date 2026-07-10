@@ -10,6 +10,12 @@ This repository bundles the Piper CAN SDK, U-Arm serial teleoperation logic, dua
 2. Run real-time dual-arm teleoperation.
 3. Record one teleoperated demonstration as `episodeN.hdf5`.
 
+## Camera Preview
+
+| Head camera | Left camera | Right camera |
+| --- | --- | --- |
+| ![Head camera preview](piper_teleop/data_collect/video/head_camera_preview.gif) | ![Left camera preview](piper_teleop/data_collect/video/left_camera_preview.gif) | ![Right camera preview](piper_teleop/data_collect/video/right_camera_preview.gif) |
+
 ## Hardware
 
 Prerequisite: build two U-Arm Config 1 leader arms from the upstream hardware project before using this repository. In the upstream `LeRobot-Anything-U-Arm` README, Agile PiPER is listed as a Config 1 compatible follower arm.

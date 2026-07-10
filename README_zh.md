@@ -10,6 +10,12 @@
 2. 运行实时双臂遥操作。
 3. 录制一轮遥操作演示数据，保存为 `episodeN.hdf5`。
 
+## 相机预览
+
+| 头部相机 | 左侧相机 | 右侧相机 |
+| --- | --- | --- |
+| ![头部相机预览](piper_teleop/data_collect/video/head_camera_preview.gif) | ![左侧相机预览](piper_teleop/data_collect/video/left_camera_preview.gif) | ![右侧相机预览](piper_teleop/data_collect/video/right_camera_preview.gif) |
+
 ## 硬件
 
 前置条件：使用本仓库前，需要先根据上游硬件项目完成两套 U-Arm Config 1 主臂的搭建。在上游 `LeRobot-Anything-U-Arm` README 中，Agile PiPER 被列为 Config 1 兼容从臂。
