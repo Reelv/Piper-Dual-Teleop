@@ -313,6 +313,56 @@ python view_episode_sync.py ./data/episode0.hdf5 --all
 
 Run this command from `piper_teleop/data_collect`. The viewer should show the recorded camera streams, left/right joint curves, gripper/end-effector curves, and the current-frame command bars. Use this check before collecting a larger dataset.
 
+You can also run the read-only automatic quality checker on one episode:
+
+```bash
+python check_data_quality.py ./data/episode0.hdf5
+```
+
+To inspect every episode in a directory and generate joint-distribution plots:
+
+```bash
+python check_data_quality.py ./data --plot --output ./quality_report
+```
+
+It checks field presence and lengths, NaN/Inf values, timestamps and effective
+sample rate, long timing gaps, consecutive all-zero states, joint jumps, the
+Scheme B `action[t] == qpos[t+1]` invariant, empty camera frames, JPEG decoding,
+image-size changes, and long runs of identical frames. It produces JSON and CSV
+reports and, with `--plot`, a PNG summary.
+
+For non-destructive start/end stationary trimming or separate left/right gripper
+zero corrections, run:
+
+```bash
+python postprocess_episode.py ./data/episode0.hdf5 \
+  ./data_processed/episode0.hdf5 \
+  --trim-stationary --padding 25 \
+  --left-gripper-offset -0.001 --right-gripper-offset -0.001
+```
+
+The script refuses to overwrite the source and records its parameters in the
+output HDF5 attributes. Run `check_data_quality.py` on the result afterward.
+Use `--help` to inspect all options and thresholds.
+
+For a timestamp-aware processing pipeline that suppresses isolated teleoperation
+spikes and high-frequency joint noise, run:
+
+```bash
+python research_postprocess.py ./data/episode0.hdf5 \
+  ./data_research/episode0.hdf5 \
+  --target-hz 50 --hampel-radius 3 --hampel-sigma 3.5 \
+  --cutoff-hz 5 --filter-order 4
+```
+
+This pipeline performs robust Hampel/MAD spike replacement, uniform resampling
+from recorded timestamps, zero-phase Butterworth filtering of arm joints,
+nearest-time camera-frame sampling, and Scheme B action reconstruction. Gripper
+signals are only resampled; they are not filtered, which helps preserve contact
+transitions. The source, processing parameters, and a JSON provenance record are
+retained. Tune the cutoff for the task: fast contact-rich tasks should not use an
+overly low cutoff.
+
 Example data check:
 
 ![Episode viewer sync check](docs/data_check.png)
