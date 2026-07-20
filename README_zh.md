@@ -313,6 +313,48 @@ python view_episode_sync.py ./data/episode0.hdf5 --all
 
 请在 `piper_teleop/data_collect` 目录下运行该命令。查看器会显示已录制的相机画面、左右臂关节曲线、夹爪/末端曲线，以及当前帧的关节指令柱状图。确认这一条数据正常后，再继续采集更多数据。
 
+还可以运行只读的自动质量检查。单条检查：
+
+```bash
+python check_data_quality.py ./data/episode0.hdf5
+```
+
+检查整个目录并生成关节分布图：
+
+```bash
+python check_data_quality.py ./data --plot --output ./quality_report
+```
+
+它会检查字段和长度、NaN/Inf、时间戳与实际频率、长间隔、连续全零状态、
+关节跳变、Scheme B 的 `action[t] == qpos[t+1]` 一致性，以及相机空帧、
+JPEG 解码失败、尺寸变化和长时间重复。报告包含 JSON、CSV 和可选 PNG。
+
+需要裁剪首尾静止段或分别修正左右夹爪零点时，使用非破坏式后处理：
+
+```bash
+python postprocess_episode.py ./data/episode0.hdf5 \
+  ./data_processed/episode0.hdf5 \
+  --trim-stationary --padding 25 \
+  --left-gripper-offset -0.001 --right-gripper-offset -0.001
+```
+
+脚本拒绝覆盖源文件，并把处理参数写入输出 HDF5 属性。后处理完成后，建议对
+输出文件再次运行 `check_data_quality.py`。所有阈值和选项可通过 `--help` 查看。
+
+对于需要统一采样率并抑制遥操作尖峰和高频抖动的数据，可使用独立的研究型处理管线：
+
+```bash
+python research_postprocess.py ./data/episode0.hdf5 \
+  ./data_research/episode0.hdf5 \
+  --target-hz 50 --hampel-radius 3 --hampel-sigma 3.5 \
+  --cutoff-hz 5 --filter-order 4
+```
+
+处理顺序为：Hampel/MAD 鲁棒尖峰替换、按真实时间戳均匀重采样、关节零相位
+Butterworth 低通、相机最近时间索引取样、重新生成 Scheme B action。夹爪只做
+线性时间重采样，不做去尖峰或低通，避免抹掉接触瞬间。原数据、处理参数及
+JSON 记录都会保留。截止频率需要结合实际任务调节；快速接触任务不宜设置过低。
+
 数据检查界面示例：
 
 ![Episode 同步检查界面](docs/data_check.png)
