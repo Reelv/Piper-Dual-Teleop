@@ -375,6 +375,14 @@ python postprocess_workflow.py ./data \
 
 ![Episode 同步检查界面](docs/data_check.png)
 
+处理后对比示例：
+
+![episode0 轨迹对比](docs/episode0_trajectory_compare_v2.png)
+
+![episode0 左右臂关节放大对比](docs/episode0_arm_zoom_compare.png)
+
+上面两张图展示的是后处理后的轨迹结果，而不是原始相机图像。第一张是整体轨迹对比，第二张是左右臂关节的局部放大图，便于查看裁剪、重采样和滤波之后的变化。
+
 ## HDF5 输出格式
 
 录制器写入一个 RoboTwin 风格的 HDF5 文件，结构如下：
