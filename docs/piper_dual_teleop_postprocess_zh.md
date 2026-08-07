@@ -88,6 +88,20 @@ python piper_teleop/data_collect/postprocess_workflow.py ./data \
 - `episode_N/episode_N.hdf5`
 - `episode_N/instructions.json`
 
+## 轨迹对比
+
+下面这张图来自仓库里的 `episode0.hdf5`，使用 `--trim-stationary` 跑了一次统一后处理后生成。
+
+![episode0 轨迹对比](episode0_trajectory_compare_v2.png)
+
+这张图只对比轨迹，不强调 RGB 图像，因为这条流水线的重点是清洗关节轨迹、时间戳和动作对齐。橙色是原始轨迹，绿色是处理后轨迹，紫色是两者的绝对差值。第一版之所以看起来几乎只有绿色，是因为两条曲线叠在一起，后画的绿色把橙色盖住了；现在这版把原始、处理后和差值分开显示，更容易看出处理效果。可以看到，后处理后轨迹更规整，帧数也从 1799 增加到 1947。
+
+如果只关心左右臂关节的局部变化，可以看下面这张放大图：
+
+![episode0 左右臂关节放大对比](episode0_arm_zoom_compare.png)
+
+这张图把左右臂关节单独放大，方便观察处理前后的关节曲线细节差异，也更适合检查是否存在抖动、尖峰或边界裁剪效果。
+
 ## 和现有脚本的关系
 
 原有脚本仍然可以单独使用：

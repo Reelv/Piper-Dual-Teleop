@@ -50,6 +50,8 @@ def hampel(values: np.ndarray, radius: int, sigma: float) -> tuple[np.ndarray, i
 def interp_time(data: np.ndarray, old_t: np.ndarray, new_t: np.ndarray) -> np.ndarray:
     shape = data.shape
     flat = data.reshape(len(data), -1).astype(np.float64)
+    if flat.shape[1] == 0:
+        return np.empty((len(new_t),) + shape[1:], dtype=data.dtype)
     result = np.column_stack([np.interp(new_t, old_t, flat[:, i]) for i in range(flat.shape[1])])
     return result.reshape((len(new_t),) + shape[1:]).astype(data.dtype)
 
