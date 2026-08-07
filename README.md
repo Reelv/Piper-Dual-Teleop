@@ -367,6 +367,14 @@ Example data check:
 
 ![Episode viewer sync check](docs/data_check.png)
 
+Processed-data comparison:
+
+![episode0 trajectory comparison](docs/episode0_trajectory_compare_v2.png)
+
+![episode0 arm-joint zoom comparison](docs/episode0_arm_zoom_compare.png)
+
+The two plots above focus on the processed trajectory output rather than RGB frames. The first is the full trajectory comparison, and the second zooms in on the left/right arm joints so you can inspect trimming, resampling, and filtering effects more clearly.
+
 ## HDF5 Output
 
 The recorder writes a RoboTwin-style HDF5 file with:
