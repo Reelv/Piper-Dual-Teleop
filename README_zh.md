@@ -355,6 +355,22 @@ Butterworth 低通、相机最近时间索引取样、重新生成 Scheme B acti
 线性时间重采样，不做去尖峰或低通，避免抹掉接触瞬间。原数据、处理参数及
 JSON 记录都会保留。截止频率需要结合实际任务调节；快速接触任务不宜设置过低。
 
+如果你想把“检查 -> 裁剪 -> 研究型处理 -> PI05 导出”串成一条链路，直接用统一工作流：
+
+```bash
+python postprocess_workflow.py ./data \
+  --output-dir ./data_processed \
+  --source-root . \
+  --trim-stationary \
+  --target-hz 50 \
+  --hampel-radius 3 \
+  --cutoff-hz 5 \
+  --export-pi05 \
+  --pi05-output-root ./pi05_scheme_b
+```
+
+这条流水线会保留原始文件，输出处理后的 HDF5、JSON 报告和 Markdown 报告。详细说明见 [Piper 双臂遥操作数据后处理说明](docs/piper_dual_teleop_postprocess_zh.md)。
+
 数据检查界面示例：
 
 ![Episode 同步检查界面](docs/data_check.png)
